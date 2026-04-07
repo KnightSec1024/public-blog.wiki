@@ -124,3 +124,12 @@ public class SecurityConfig {
 ```
 @PreAuthorize("hasRole('" + userInput + "')")  // ❌ 拼接用户输入
 ```
+
+> **审计检查清单：**
+> | 检查项 | 危险信号
+> -- | --
+> 配置顺序 | permitAll() 放在 hasRole() 前面
+> 注解表达式 | 字符串拼接用户输入
+> hasRole vs hasAuthority | 混淆 ROLE_ 前缀
+> 默认配置 | 没有覆盖默认的 permitAll
+> 异常处理 | 权限不足时返回敏感信息
