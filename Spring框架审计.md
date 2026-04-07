@@ -209,3 +209,32 @@ String jpql = "SELECT u FROM User u WHERE u.username = :name";
 TypedQuery<User> query = entityManager.createQuery(jpql, User.class);
 query.setParameter("name", userInput); // 在这种模式下，userInput 只会被当做纯字符串数据处理，而不会被解释为 SQL 命令的一部分
 ```
+
+但是如果研发人员没有按照规范要求使用JPA的话，依然可能存在SQL注入的问题，例如：
+```
+// ❌ 危险：手动拼接字符串
+String userInput = "admin' OR '1'='1";
+String jpql = "SELECT u FROM User u WHERE u.username = '" + userInput + "'";
+// 这里的 userInput 会被当做命令执行，导致绕过登录
+```
+
+**安全建议：**
+
+| 特性 | 安全做法 (Recommended) | 危险做法 (Anti-pattern)
+-- | -- | --
+查询方式 | 使用 Criteria API 或参数化 JPQL | 手动字符串拼接串 (+ 号连接)
+参数处理 | query.setParameter("key", value) | 直接将变量放入 SQL/JPQL 字符串中
+复杂查询 | 使用 Specification 或 QueryDSL | 拼接复杂的 Native SQL
+输入校验 | 对字段名、排序规则进行白名单校验 | 直接透传前端传入的排序字段字符串
+
+## 1.5 关于越权
+这里提到一个关于Spring Security的高级用法：
+
+```
+@PreAuthorize("#id == authentication.principal.userId") 
+```
+
+这是一种非常标准的声明式安全方案，针对**水平越权（Horizontal Privilege Escalation）**有着极强的防御效果
+
+authentication.principal.userId 是用户在登录阶段（Authentication）经由系统核实后存入 SecurityContext 的信息，是不可伪造的。
+当带有id参数的请求到达时，Spring 利用 SpEL（Spring Expression Language）将路径参数中的 id（即 101）与当前登录用户的 userId 进行实时比对。
