@@ -12,6 +12,7 @@
 
 ### 原理
 Spring MVC的@ModuleAttribute 或 @RequsetBody会自动将HTTP请求参数绑定到Java对象的字段
+
 **危险代码示例：**
 ```
 @PostMapping("/user/update")
