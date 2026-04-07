@@ -100,3 +100,27 @@ Spring Security 通过注解或配置类控制接口访问权限。
 @Secured | 简单角色检查 | @Secured("ROLE_ADMIN")
 @RolesAllowed | JSR-250 标准 | @RolesAllowed("ADMIN")
 
+**危险代码示例1:配置顺序错误**
+```
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+    protected void configure(HttpSecurity http) throws Exception {
+        http.authorizeRequests()
+            .antMatchers("/**").permitAll()      // ❌ 放行所有
+            .antMatchers("/admin/**").hasRole("ADMIN");  // 永远不会执行
+    }
+}
+```
+
+**危险代码示例2:注解拼写错误**
+
+```
+@PreAuthorize("hasRole('ADMIN')")  // ✅ 正确
+@PreAuthorize("hasAuthority('ADMIN')")  // ❌ 不同！需要 ROLE_ADMIN 前缀
+```
+
+**危险代码示例3:SpEL注入**
+```
+@PreAuthorize("hasRole('" + userInput + "')")  // ❌ 拼接用户输入
+```
