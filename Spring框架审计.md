@@ -1,0 +1,68 @@
+# 一、先找感觉
+## 1.1 参数绑定
+
+```
+用户提交表单时，攻击者可以多提交一些"不该提交"的字段，而这些字段会被自动绑定到对象中。
+
+比如：
+- 正常提交：username=张三&email=zhang@example.com
+- 攻击者多提交：role=ADMIN
+- 如果代码没限制，用户的 role 字段就被改成了 ADMIN
+```
+
+### 原理
+Spring MVC的@ModuleAttribute 或 @RequsetBody会自动将HTTP请求参数绑定到Java对象的字段
+**危险代码示例：**
+```
+@PostMapping("/user/update")
+public String updateUser(@ModelAttribute User user) {
+    // User 类有 id, username, email, role, isAdmin 等字段
+    userService.update(user);
+    return "success";
+}
+```
+
+**攻击请求：**
+```
+POST /user/update HTTP/1.1
+Content-Type: application/x-www-form-urlencoded
+
+username=newName&email=new@email.com&role=ADMIN&isAdmin=true
+```
+**后果：**攻击者成功将自己的 role 改成 ADMIN，实现越权。
+
+> 审计的时候注意查找@ModuleAttribute或@RequestBody。
+> 查看对应的实体类有哪些字段，是否涉及敏感字段，比如：role、isAdmin、permisson、balance等
+> 是否有白名单限制，比如没有使用@InitBinder或@JsonIgnore
+> 是否有DTO，比如直接使用了Entity而不是DTO
+
+**安全代码示例：**
+
+```
+// 方案1：使用 DTO（推荐）
+public class UserUpdateDTO {
+    private String username;
+    private String email;
+    // 没有 role、isAdmin 字段
+}
+
+@PostMapping("/user/update")
+public String updateUser(@RequestBody UserUpdateDTO dto) {
+    // 只更新允许的字段
+}
+
+// 方案2：使用 @InitBinder 设置白名单
+@InitBinder
+public void initBinder(WebDataBinder binder) {
+    binder.setAllowedFields("username", "email");  // 只允许这两个字段
+}
+
+// 方案3：使用 @JsonIgnore 忽略敏感字段
+public class User {
+    private String username;
+    private String email;
+    
+    @JsonIgnore  // JSON 反序列化时忽略
+    private String role;
+}
+```
