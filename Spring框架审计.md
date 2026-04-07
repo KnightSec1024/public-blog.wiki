@@ -29,12 +29,14 @@ Content-Type: application/x-www-form-urlencoded
 
 username=newName&email=new@email.com&role=ADMIN&isAdmin=true
 ```
-**后果：**攻击者成功将自己的 role 改成 ADMIN，实现越权。
+**后果：** 攻击者成功将自己的 role 改成 ADMIN，实现越权。
 
-> 审计的时候注意查找@ModuleAttribute或@RequestBody。
+> 审计方法
+> 审计的时候注意查找@ModuleAttribute或@RequestBody
 > 查看对应的实体类有哪些字段，是否涉及敏感字段，比如：role、isAdmin、permisson、balance等
 > 是否有白名单限制，比如没有使用@InitBinder或@JsonIgnore
 > 是否有DTO，比如直接使用了Entity而不是DTO
+
 
 **安全代码示例：**
 
