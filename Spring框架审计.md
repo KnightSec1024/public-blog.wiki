@@ -135,7 +135,16 @@ public class SecurityConfig {
 > 异常处理 | 权限不足时返回敏感信息
 
 ## 1.3 SpEL表达式注入
+
 **通俗解释：**
+
+> SpEL = Spring Expression Language，Spring 框架内置的"动态脚本引擎"；开发者写表达式字符串，Spring 解析执行，**解决"配置里写代码"的问题**。
+> | 问题        | 不用 SpEL             | 用 SpEL                                               |
+> | :-------- | :------------------ | :--------------------------------------------------- |
+> | 配置想写"动态值" | 只能写死，或写 Java 代码重新打包 | `#{T(java.time.LocalDate).now()}` 直接写进 XML/YAML      |
+> | 权限规则经常变   | 改代码 → 重新编译 → 重新部署   | `@PreAuthorize` 表达式放数据库，热更新                          |
+> | 缓存键规则复杂   | 代码里硬编码字符串拼接         | `#user.dept.id + ':' + #user.id` 一行表达式               |
+> | 条件装配太死板   | 只能按 profile 分       | `#{systemEnvironment['FEATURE_FLAG'] == 'on'}` 运行时判断 |
 
 ```
 SpEL 是 Spring 的表达式语言，可以动态计算值。
