@@ -1,5 +1,5 @@
 # 一、先找感觉
-## 1.1 参数绑定
+## 1.1 参数绑定漏洞
 
 ```
 用户提交表单时，攻击者可以多提交一些"不该提交"的字段，而这些字段会被自动绑定到对象中。
@@ -75,3 +75,28 @@ public class User {
 > | 为什么审计强制 DTO？ | **Entity = 数据库全暴露，DTO = 白名单隔离** |
 > | DTO 核心作用？    | **"输入过滤 + 输出脱敏 + 业务隔离"**        |
 > | 终极原则？        | **"外部参数永不直接进数据库，必须经过 DTO 洗一遍"** |
+
+## 1.2 权限注解配置错误
+
+**通俗理解：**
+
+```
+开发者想给接口加上权限控制，但配置写错了，导致：
+- 本应只有管理员能访问的接口，普通用户也能访问
+- 或者所有人都访问不了（500 错误）
+```
+
+**原理：**
+
+Spring Security 通过注解或配置类控制接口访问权限。 
+
+常见注解： 
+
+
+注解 | 作用 | 示例
+-- | -- | --
+@PreAuthorize | 方法执行前检查权限 | @PreAuthorize("hasRole('ADMIN')")
+@PostAuthorize | 方法执行后检查权限 | @PostAuthorize("returnObject.username == authentication.name")
+@Secured | 简单角色检查 | @Secured("ROLE_ADMIN")
+@RolesAllowed | JSR-250 标准 | @RolesAllowed("ADMIN")
+
