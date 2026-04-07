@@ -133,3 +133,51 @@ public class SecurityConfig {
 > hasRole vs hasAuthority | 混淆 ROLE_ 前缀
 > 默认配置 | 没有覆盖默认的 permitAll
 > 异常处理 | 权限不足时返回敏感信息
+
+## 1.3 SpEL表达式注入
+**通俗解释：**
+
+```
+SpEL 是 Spring 的表达式语言，可以动态计算值。
+但如果把用户输入直接拼接到表达式中，攻击者可以注入恶意代码。
+
+就像 SQL 注入，但这次注入的是 SpEL 表达式。
+```
+
+**原理：**
+SpEL 支持调用 Java 方法、访问属性、执行静态方法。
+
+**危险代码示例1:@PreAuthorize拼接**
+```
+@PreAuthorize("hasRole('" + userInput + "')")
+// 用户输入：T(java.lang.Runtime).exec('calc')
+// 最终表达式：hasRole('T(java.lang.Runtime).exec('calc')')
+```
+
+**危险示例代码2:@Value注解**
+```
+@Value("#{systemProperties['user.' + userInput]}")
+private String userProperty;
+```
+
+**危险示例代码3:直接使用SpEL解析器**
+```
+ExpressionParser parser = new SpelExpressionParser();
+Expression exp = parser.parseExpression(userInput);  // 直接解析用户输入
+Object result = exp.getValue();
+```
+
+**攻击Payload示例：**
+```
+// 执行系统命令
+T(java.lang.Runtime).getRuntime().exec('calc')
+
+// 读取文件
+new java.io.BufferedReader(new java.io.FileReader('/etc/passwd')).readLine()
+
+// 获取系统属性
+T(java.lang.System).getProperty('os.name')
+
+// 调用静态方法
+T(java.lang.System).exit(0)
+```
